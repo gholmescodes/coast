@@ -9,7 +9,7 @@ import { RoutedClient } from "../../router/routed-client.js";
 import { runTurn } from "../turn.js";
 import { accent, bold, dim, errorLine } from "../ui.js";
 
-type ChatOptions = { model?: string; system?: string };
+type ChatOptions = { model?: string; system?: string; plain?: boolean };
 
 export function registerChat(program: Command): void {
   program
@@ -21,6 +21,7 @@ export function registerChat(program: Command): void {
       "model to use, an alias, or auto[/balanced|quality|cheap|fast|local] to route",
     )
     .option("-s, --system <text>", "system prompt")
+    .option("--plain", "use the simple line-by-line chat instead of the full-screen UI")
     .action(async (prompt: string[], options: ChatOptions) => {
       const config = await loadConfig();
       const client = new RoutedClient(config);
@@ -31,6 +32,10 @@ export function registerChat(program: Command): void {
 
       if (text) {
         await oneShot(client, model, text, options.system);
+      } else if (process.stdin.isTTY && process.stdout.isTTY && !options.plain) {
+        // Loaded only here so one-shot and piped runs don't pay for React and Ink.
+        const { startTui } = await import("../tui/run.js");
+        await startTui(client, model, options.system);
       } else if (process.stdin.isTTY) {
         await interactive(client, model, options.system);
       } else {
