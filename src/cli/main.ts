@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { Command } from "commander";
 import { CoastError } from "../core/errors.js";
+import { registerAdmin } from "./commands/admin.js";
 import { registerAuth } from "./commands/auth.js";
 import { registerChat } from "./commands/chat.js";
 import { registerConfig } from "./commands/config.js";
@@ -25,6 +26,7 @@ registerAuth(program);
 registerConfig(program);
 registerRoute(program);
 registerServe(program);
+registerAdmin(program);
 
 try {
   await program.parseAsync(process.argv);

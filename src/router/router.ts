@@ -48,10 +48,21 @@ export type RouteDecision = {
   elapsedMs: number;
 };
 
+/** Per-request limits on what the router may pick (from the caller or their plan). */
+export type RouteConstraints = {
+  /** Model refs or whole providers to leave out. */
+  exclude?: readonly string[];
+  /** Highest cost tier allowed (0–5). */
+  maxCostTier?: number;
+  /** Only these providers. */
+  providers?: readonly string[];
+};
+
 export type RouteRequest = {
   messages: Message[];
   system?: string;
   policy?: Policy;
+  constraints?: RouteConstraints;
 };
 
 export type RouterOptions = {
@@ -98,7 +109,9 @@ export class Router {
     const ranked: Candidate[] = [];
     for (const profile of this.catalog) {
       const id = formatModelRef(profile.ref);
-      const reason = this.skipReason(profile, id, policy, needed);
+      const reason =
+        this.skipReason(profile, id, policy, needed) ??
+        constraintReason(profile, id, request.constraints);
       if (reason) {
         skipped.push({ ref: profile.ref, reason });
         continue;
@@ -148,6 +161,24 @@ export class Router {
     }
     return undefined;
   }
+}
+
+function constraintReason(
+  profile: ModelProfile,
+  id: string,
+  constraints: RouteConstraints | undefined,
+): string | undefined {
+  if (!constraints) return undefined;
+  if (constraints.exclude?.some((e) => e === id || e === profile.ref.provider)) {
+    return "excluded by request";
+  }
+  if (constraints.maxCostTier !== undefined && profile.costTier > constraints.maxCostTier) {
+    return `cost tier ${profile.costTier} is above the allowed ${constraints.maxCostTier}`;
+  }
+  if (constraints.providers && !constraints.providers.includes(profile.ref.provider)) {
+    return "provider not in request's list";
+  }
+  return undefined;
 }
 
 function score(profile: ModelProfile, c: Classification, policy: Policy): Candidate {

@@ -58,7 +58,7 @@ export function playgroundHtml(nonce: string, needsKey: boolean): string {
             <option>balanced</option><option>quality</option><option>cheap</option><option>fast</option><option>local</option>
           </select>
         </label>
-        <label><input type="checkbox" id="whatif" checked> Ignore missing credentials</label>
+        <label><input type="checkbox" id="whatif" checked> All providers (uncheck: only ones this gateway can call)</label>
         ${needsKey ? '<label>Gateway key <input type="password" id="key" autocomplete="off"></label>' : ""}
       </div>
     </section>
@@ -96,7 +96,17 @@ for (const [name, text] of Object.entries(samples)) {
   chips.append(b);
 }
 function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
-let timer, seq = 0;
+let timer, seq = 0, available;
+async function availableProviders(headers) {
+  if (!available) {
+    const res = await fetch("/v1/models", { headers });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message ?? res.statusText);
+    available = [...new Set(data.data.filter((m) => m.available).map((m) => m.provider))];
+    if (available.length === 0) available = ["none"];
+  }
+  return available;
+}
 async function route() {
   const prompt = $("prompt").value;
   if (!prompt.trim()) return;
@@ -106,9 +116,9 @@ async function route() {
   const t0 = performance.now();
   let data;
   try {
-    const res = await fetch("/v1/route" + ($("whatif").checked ? "?what_if=1" : ""), {
-      method: "POST", headers, body: JSON.stringify({ prompt, policy: $("policy").value }),
-    });
+    const body = { prompt, routing: { policy: $("policy").value }, explain: true };
+    if (!$("whatif").checked) body.providers = await availableProviders(headers);
+    const res = await fetch("/v1/route", { method: "POST", headers, body: JSON.stringify(body) });
     data = await res.json();
     if (!res.ok) throw new Error(data.error?.message ?? res.statusText);
   } catch (e) {

@@ -10,11 +10,20 @@ import type { ModelInfo, ModelRef, StreamEvent } from "../core/types.js";
 import { formatModelRef } from "../core/types.js";
 import type { Task } from "./catalog.js";
 import { composeSystem } from "./prompts.js";
-import { isPolicy, POLICIES, type RouteDecision, type Router } from "./router.js";
+import {
+  isPolicy,
+  POLICIES,
+  type RouteConstraints,
+  type RouteDecision,
+  type Router,
+} from "./router.js";
 import { buildRouter } from "./setup.js";
 
 /** The pseudo-provider for routed requests: `auto` or `auto/<policy>`. */
 export const AUTO = "auto";
+
+/** A chat draft plus optional limits on what the router may pick. */
+export type RoutedDraft = ChatDraft & { routing?: RouteConstraints };
 
 /** Failures worth moving to the next model for, when nothing has been streamed yet. */
 const FALL_THROUGH: ReadonlySet<ErrorClass> = new Set([
@@ -67,7 +76,12 @@ export class RoutedClient implements ModelClient {
     return this.direct.resolve(value);
   }
 
-  async *stream(ref: ModelRef, draft: ChatDraft, signal?: AbortSignal): AsyncIterable<StreamEvent> {
+  async *stream(
+    ref: ModelRef,
+    routedDraft: RoutedDraft,
+    signal?: AbortSignal,
+  ): AsyncIterable<StreamEvent> {
+    const { routing, ...draft } = routedDraft;
     if (ref.provider !== AUTO) {
       yield* this.direct.stream(ref, this.withPrompts(draft, undefined), signal);
       return;
@@ -78,6 +92,7 @@ export class RoutedClient implements ModelClient {
       messages: draft.messages,
       ...(draft.system ? { system: draft.system } : {}),
       policy,
+      ...(routing ? { constraints: routing } : {}),
     });
     this.options.onDecision?.(decision);
     yield {
