@@ -1,10 +1,11 @@
 import { createInterface } from "node:readline";
 import type { Command } from "commander";
-import { DirectClient, type ModelClient } from "../../client/model-client.js";
+import type { ModelClient } from "../../client/model-client.js";
 import { loadConfig } from "../../config/config.js";
 import { CoastError } from "../../core/errors.js";
 import type { Message, ModelRef, Usage } from "../../core/types.js";
 import { formatModelRef } from "../../core/types.js";
+import { RoutedClient } from "../../router/routed-client.js";
 import { runTurn } from "../turn.js";
 import { accent, bold, dim, errorLine } from "../ui.js";
 
@@ -15,11 +16,14 @@ export function registerChat(program: Command): void {
     .command("chat", { isDefault: true })
     .description("Chat with a model (interactive, or one-shot with a prompt or piped input)")
     .argument("[prompt...]", "prompt for a one-shot answer")
-    .option("-m, --model <provider/model>", "model to use (or an alias from config)")
+    .option(
+      "-m, --model <provider/model>",
+      "model to use, an alias, or auto[/balanced|quality|cheap|fast|local] to route",
+    )
     .option("-s, --system <text>", "system prompt")
     .action(async (prompt: string[], options: ChatOptions) => {
       const config = await loadConfig();
-      const client = new DirectClient(config);
+      const client = new RoutedClient(config);
       const model = client.resolve(options.model);
 
       const piped = process.stdin.isTTY ? "" : await readStdin();
@@ -53,7 +57,7 @@ async function oneShot(client: ModelClient, model: ModelRef, text: string, syste
 }
 
 const HELP = `${bold("Commands")}
-  /model <provider/model>  switch model (the conversation carries over)
+  /model <provider/model>  switch model (the conversation carries over); /model auto routes
   /new                     start a new conversation
   /system <text>           set the system prompt (empty to clear)
   /usage                   tokens used in this conversation

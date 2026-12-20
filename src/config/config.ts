@@ -22,11 +22,61 @@ const ProviderConfig = z
   })
   .strict();
 
+const Score = z.number().min(0).max(10);
+const TaskScores = z
+  .object({
+    code: Score,
+    reasoning: Score,
+    writing: Score,
+    analysis: Score,
+    summarize: Score,
+    extract: Score,
+    translate: Score,
+    chat: Score,
+  })
+  .partial()
+  .strict();
+
+/** Tune a catalog model, or add one (a new model needs context_window). */
+const RouterModel = z
+  .object({
+    label: z.string().optional(),
+    context_window: z.number().int().positive().optional(),
+    strengths: TaskScores.optional(),
+    cost_tier: z.number().min(0).max(5).optional(),
+    speed_tier: z.number().min(1).max(5).optional(),
+    reasoning: z.boolean().optional(),
+    local: z.boolean().optional(),
+  })
+  .strict();
+
+const RouterConfig = z
+  .object({
+    policy: z.enum(["balanced", "quality", "cheap", "fast", "local"]).optional(),
+    /** Let the router pick local models (they must be pulled and running). */
+    include_local: z.boolean().optional(),
+    /** Model refs or whole providers the router must never pick. */
+    exclude: z.array(z.string()).optional(),
+    models: z.record(z.string(), RouterModel).optional(),
+  })
+  .strict();
+
+const PromptsConfig = z
+  .object({
+    /** Prepended to every request's system prompt. */
+    base: z.string().optional(),
+    /** Added when the router classifies a request as this task. */
+    tasks: z.partialRecord(TaskScores.keyof(), z.string()).optional(),
+  })
+  .strict();
+
 const ConfigSchema = z
   .object({
     default_model: z.string().optional(),
     aliases: z.record(z.string(), z.string()).default({}),
     providers: z.record(z.string(), ProviderConfig).default({}),
+    router: RouterConfig.optional(),
+    prompts: PromptsConfig.optional(),
   })
   .strict();
 

@@ -6,6 +6,8 @@ import { registerAuth } from "./commands/auth.js";
 import { registerChat } from "./commands/chat.js";
 import { registerConfig } from "./commands/config.js";
 import { registerModels } from "./commands/models.js";
+import { registerRoute } from "./commands/route.js";
+import { registerServe } from "./commands/serve.js";
 import { errorLine } from "./ui.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as {
@@ -21,6 +23,8 @@ registerChat(program);
 registerModels(program);
 registerAuth(program);
 registerConfig(program);
+registerRoute(program);
+registerServe(program);
 
 try {
   await program.parseAsync(process.argv);

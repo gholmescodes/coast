@@ -22,6 +22,11 @@ coast "explain monads in one paragraph"        # one-shot answer
 git diff | coast "write a commit message"      # piped input is added to the prompt
 coast -m anthropic/claude-haiku-5-5 "hi"       # pick a model (or an alias from config)
 coast models openai                            # list a provider's models (default: anthropic)
+coast route "fix this TypeError"                # where would this go, and why (no model called)
+coast route --all                              # route the built-in sample requests
+coast route --bench                            # routing speed vs the 20ms budget
+coast -m auto "..."                             # let the router pick (auto/quality, auto/cheap, auto/fast, auto/local)
+coast serve                                    # gateway + router playground on http://127.0.0.1:7878
 coast auth list                                # where each provider's credentials come from
 coast config path                              # where the config file lives
 coast config check                             # validate the config

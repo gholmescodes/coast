@@ -54,6 +54,14 @@ export type FinishReason = "stop" | "length" | "refusal" | "tool_use" | "other";
 
 /** The canonical stream every provider adapter translates to. */
 export type StreamEvent =
+  /** The router chose a model (or, with `fallbackFrom`, moved on after a failure). */
+  | {
+      type: "route";
+      model: ModelRef;
+      reasons: string[];
+      elapsedMs?: number;
+      fallbackFrom?: ModelRef;
+    }
   | { type: "start"; id: string; model: ModelRef }
   | { type: "text"; text: string }
   | { type: "reasoning"; text: string }

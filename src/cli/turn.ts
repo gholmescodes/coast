@@ -45,6 +45,15 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
     );
     for await (const event of stream) {
       switch (event.type) {
+        case "route":
+          servedBy = event.model;
+          if (showMeta) {
+            const line = event.fallbackFrom
+              ? `↪ ${event.reasons[0] ?? "failed"}; trying ${formatModelRef(event.model)}`
+              : `→ ${formatModelRef(event.model)} · ${event.reasons[0] ?? ""}${event.elapsedMs !== undefined ? ` · routed in ${event.elapsedMs.toFixed(2)}ms` : ""}`;
+            err.write(`${dim(line)}\n`);
+          }
+          break;
         case "start":
           servedBy = event.model;
           break;
