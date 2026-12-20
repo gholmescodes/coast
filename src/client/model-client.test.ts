@@ -39,15 +39,6 @@ describe("createProvider", () => {
     expect(() => createProvider("nope", config)).toThrow(/Known providers: .*anthropic/);
   });
 
-  it("says clearly when a provider kind is not supported yet", () => {
-    try {
-      createProvider("groq", config);
-      expect.unreachable();
-    } catch (error) {
-      expect((error as CoastError).class).toBe("unsupported");
-    }
-  });
-
   it("requires the key variable a provider names", () => {
     const withEnv = parseConfig(`
 [providers.work]

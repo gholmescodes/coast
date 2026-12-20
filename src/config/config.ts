@@ -4,12 +4,21 @@ import { join } from "node:path";
 import { parse } from "smol-toml";
 import { z } from "zod";
 import { CoastError } from "../core/errors.js";
+import { PROVIDER_KINDS } from "../providers/provider.js";
 
 const ProviderConfig = z
   .object({
-    kind: z.enum(["anthropic", "openai", "openai_compatible", "gemini"]),
+    kind: z.enum(PROVIDER_KINDS),
     base_url: z.url().optional(),
     api_key_env: z.string().optional(),
+    /** Bedrock / Vertex region (e.g. us-east-1, global). */
+    region: z.string().optional(),
+    /** Google Cloud project for Vertex. */
+    project: z.string().optional(),
+    /** Azure OpenAI API version. */
+    api_version: z.string().optional(),
+    /** Extra HTTP headers, e.g. OpenRouter attribution. */
+    headers: z.record(z.string(), z.string()).optional(),
   })
   .strict();
 

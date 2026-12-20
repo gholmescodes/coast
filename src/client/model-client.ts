@@ -1,5 +1,4 @@
 import type { Config } from "../config/config.js";
-import { CoastError } from "../core/errors.js";
 import type {
   ChatRequest,
   ModelInfo,
@@ -8,9 +7,10 @@ import type {
   StreamEvent,
 } from "../core/types.js";
 import { parseModelRef } from "../core/types.js";
-import { AnthropicProvider } from "../providers/anthropic.js";
+import { createProvider } from "../providers/factory.js";
 import type { Provider } from "../providers/provider.js";
-import { PRESETS } from "../providers/registry.js";
+
+export { createProvider };
 
 export const DEFAULT_MODEL = "anthropic/claude-opus-5-5";
 
@@ -28,38 +28,6 @@ export interface ModelClient {
 }
 
 export type ProviderFactory = (id: string, config: Config) => Provider;
-
-export function createProvider(id: string, config: Config): Provider {
-  const custom = config.providers[id];
-  const preset = PRESETS[id];
-  const kind = custom?.kind ?? preset?.kind;
-  if (!kind) {
-    const known = [...new Set([...Object.keys(PRESETS), ...Object.keys(config.providers)])];
-    throw new CoastError(
-      "config",
-      `Unknown provider "${id}". Known providers: ${known.sort().join(", ")}.`,
-    );
-  }
-  const keyEnv = custom?.api_key_env;
-  const apiKey = keyEnv ? process.env[keyEnv] : undefined;
-  if (keyEnv && !apiKey) {
-    throw new CoastError("auth", `Provider "${id}" expects a key in $${keyEnv}, which is not set.`);
-  }
-  const baseUrl = custom?.base_url ?? preset?.baseUrl;
-  switch (kind) {
-    case "anthropic":
-      return new AnthropicProvider({
-        id,
-        ...(apiKey ? { apiKey } : {}),
-        ...(baseUrl ? { baseUrl } : {}),
-      });
-    default:
-      throw new CoastError(
-        "unsupported",
-        `Provider kind "${kind}" (${id}) is not supported yet. Anthropic works today; OpenAI, Gemini and OpenAI-compatible are next.`,
-      );
-  }
-}
 
 export class DirectClient implements ModelClient {
   private readonly providers = new Map<string, Provider>();

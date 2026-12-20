@@ -23,8 +23,12 @@
     "fix": "biome check --write ."
   },
   "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "^1.4.0",
     "@anthropic-ai/sdk": "^1.23.0",
+    "@anthropic-ai/vertex-sdk": "^1.2.2",
+    "@google/genai": "^3.12.0",
     "commander": "^15.1.0",
+    "openai": "^7.80.0",
     "picocolors": "^1.1.1",
     "smol-toml": "^1.9.1",
     "zod": "^4.6.7"

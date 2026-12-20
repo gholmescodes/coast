@@ -21,8 +21,8 @@ coast                                          # interactive chat (default: anth
 coast "explain monads in one paragraph"        # one-shot answer
 git diff | coast "write a commit message"      # piped input is added to the prompt
 coast -m anthropic/claude-haiku-5-5 "hi"       # pick a model (or an alias from config)
-coast models                                   # list Anthropic models
-coast auth list                                # which provider keys are available
+coast models openai                            # list a provider's models (default: anthropic)
+coast auth list                                # where each provider's credentials come from
 coast config path                              # where the config file lives
 coast config check                             # validate the config
 ```
@@ -46,7 +46,20 @@ works too, with no key needed.
 Inside interactive chat: `/model <provider/model>`, `/new`, `/system <text>`, `/usage`, `/help`,
 `/exit`. Ctrl-C stops a response.
 
-Providers: **Anthropic works today.** OpenAI, Gemini and OpenAI-compatible endpoints are next.
+Providers (`coast auth list` shows them all):
+
+| Route                      | Provider ids                                                                                          | Credentials                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Claude API                 | `anthropic`                                                                                           | `ANTHROPIC_API_KEY` or `ant auth login`          |
+| Claude on Bedrock / Vertex | `bedrock`, `vertex`                                                                                   | AWS credential chain / gcloud ADC                |
+| OpenAI (Responses API)     | `openai`                                                                                              | `OPENAI_API_KEY`                                 |
+| Azure OpenAI               | `azure`                                                                                               | `AZURE_OPENAI_API_KEY` + `AZURE_OPENAI_ENDPOINT` |
+| Gemini / Gemini on Vertex  | `google`, `google-vertex`                                                                             | `GEMINI_API_KEY` / gcloud ADC                    |
+| Hosted OpenAI-compatible   | `openrouter`, `groq`, `together`, `fireworks`, `deepseek`, `xai`, `mistral`, `cerebras`, `perplexity` | `<NAME>_API_KEY`                                 |
+| Local                      | `ollama`, `lmstudio`, `vllm`, `llamacpp`                                                              | none                                             |
+
+Any other OpenAI-compatible server: add `[providers.<id>]` with `kind = "openai_compatible"` and
+`base_url`. Config can also set `region`, `project`, `api_version` and `headers` per provider.
 
 ## Layout
 
@@ -55,7 +68,8 @@ src/
   cli/          the coast command: entry point, commands, terminal styling
   config/       config file loading and validation
   core/         canonical types (requests, stream events, models) and errors
-  providers/    the Provider interface, presets, and (next) adapters
+  providers/    the Provider interface, presets, factory, and one adapter per protocol
+  testing/      a fake HTTP server for offline adapter tests
 docs/           vision (COAST.md) and implementation plans
 ```
 
