@@ -50,7 +50,7 @@ export type Usage = {
   cacheWriteTokens?: number;
 };
 
-export type FinishReason = "stop" | "length" | "content_filter" | "tool_use" | "other";
+export type FinishReason = "stop" | "length" | "refusal" | "tool_use" | "other";
 
 /** The canonical stream every provider adapter translates to. */
 export type StreamEvent =

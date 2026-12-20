@@ -5,6 +5,7 @@ import { CoastError } from "../core/errors.js";
 import { registerAuth } from "./commands/auth.js";
 import { registerChat } from "./commands/chat.js";
 import { registerConfig } from "./commands/config.js";
+import { registerModels } from "./commands/models.js";
 import { errorLine } from "./ui.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as {
@@ -17,6 +18,7 @@ const program = new Command()
   .version(pkg.version, "-v, --version");
 
 registerChat(program);
+registerModels(program);
 registerAuth(program);
 registerConfig(program);
 

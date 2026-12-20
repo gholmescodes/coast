@@ -17,7 +17,11 @@ Run from source without building: `pnpm dev -- --help`.
 ## Commands
 
 ```bash
-coast -m anthropic/claude-sonnet-5-5 "hello"   # one-shot (adapters coming next)
+coast                                          # interactive chat (default: anthropic/claude-opus-5-5)
+coast "explain monads in one paragraph"        # one-shot answer
+git diff | coast "write a commit message"      # piped input is added to the prompt
+coast -m anthropic/claude-haiku-5-5 "hi"       # pick a model (or an alias from config)
+coast models                                   # list Anthropic models
 coast auth list                                # which provider keys are available
 coast config path                              # where the config file lives
 coast config check                             # validate the config
@@ -36,7 +40,13 @@ kind = "openai_compatible"
 base_url = "http://localhost:11434/v1"
 ```
 
-Provider keys come from environment variables (see `.env.example`).
+Provider keys come from environment variables (see `.env.example`). For Anthropic, `ant auth login`
+works too, with no key needed.
+
+Inside interactive chat: `/model <provider/model>`, `/new`, `/system <text>`, `/usage`, `/help`,
+`/exit`. Ctrl-C stops a response.
+
+Providers: **Anthropic works today.** OpenAI, Gemini and OpenAI-compatible endpoints are next.
 
 ## Layout
 
